@@ -1,0 +1,722 @@
+<!-- Chosen Palette: Hyrox Intensity (Black #000000, Yellow #FACC15, Dark Zinc #18181B) -->
+<!-- Application Structure Plan: 
+    1. 'Today' Tab: Dynamic dashboard. Logic updated for Nov 24, 2025 -> Feb 21, 2026 timeline.
+    2. 'Calendar' Tab: Lists all workouts for Week A & B.
+    3. 'Nutrition' Tab: Side-by-side view for Lawton & Katy.
+    4. 'Strategy' Tab: Execution notes.
+-->
+<!-- Visualization & Content Choices: 
+    - Logic: Added specific Date checks for Feb 2026 Taper/Race weeks.
+    - Workouts: Standard A/B cycle applies until Feb 6, 2026.
+-->
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hyrox Training Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.7.1/chart.min.js"></script>
+    <style>
+        body {
+            background-color: #000000; /* True Black */
+            background-image: radial-gradient(#333 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 350px; 
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 350px;
+        }
+        .tab-content {
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            height: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #18181b;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #facc15; /* Yellow */
+            border-radius: 0px;
+        }
+        .hyrox-card {
+            background-color: #18181B; /* Zinc 900 */
+            border: 1px solid #3F3F46;
+        }
+    </style>
+</head>
+<body class="font-sans text-gray-100 antialiased selection:bg-yellow-500 selection:text-black">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-7xl">
+
+        <header class="text-center mb-10 border-b-2 border-yellow-500 pb-6">
+            <h1 class="text-5xl md:text-7xl font-black uppercase tracking-tighter italic text-white">
+                Hyrox <span class="text-yellow-400">Hub</span>
+            </h1>
+            <p class="text-xl text-gray-400 mt-2 uppercase tracking-widest font-bold">Lawton & Katy</p>
+        </header>
+
+        <!-- Stats Bar -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
+            <div class="hyrox-card p-6 border-l-4 border-yellow-500 shadow-lg shadow-yellow-900/20">
+                <span class="text-xs font-bold text-gray-500 uppercase tracking-widest">Race Date</span>
+                <p class="text-3xl font-black text-white mt-1">Feb 21, 2026</p>
+            </div>
+            <div class="hyrox-card p-6 border-l-4 border-yellow-500 shadow-lg shadow-yellow-900/20">
+                <span class="text-xs font-bold text-gray-500 uppercase tracking-widest">Goal</span>
+                <p class="text-2xl font-black text-white mt-1">Performance <span class="text-gray-600">&</span> Wt. Loss</p>
+            </div>
+            <div class="hyrox-card p-6 border-l-4 border-yellow-500 shadow-lg shadow-yellow-900/20">
+                <span class="text-xs font-bold text-gray-500 uppercase tracking-widest">Daily Time Cap</span>
+                <p class="text-3xl font-black text-white mt-1">60 Mins <span class="text-gray-600 text-lg">/ MAX</span></p>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <nav id="main-nav" class="flex flex-wrap justify-center gap-4 mb-10">
+            <button data-tab="today" class="tab-button flex-grow md:flex-grow-0 text-lg font-black uppercase italic tracking-wider py-3 px-8 border-2 border-yellow-500 bg-yellow-500 text-black hover:scale-105 transition-transform duration-150">
+                Today's Plan
+            </button>
+            <button data-tab="calendar" class="tab-button flex-grow md:flex-grow-0 text-lg font-black uppercase italic tracking-wider py-3 px-8 border-2 border-gray-700 bg-black text-gray-300 hover:border-yellow-500 hover:text-white transition-all duration-150">
+                Full Calendar
+            </button>
+            <button data-tab="nutrition" class="tab-button flex-grow md:flex-grow-0 text-lg font-black uppercase italic tracking-wider py-3 px-8 border-2 border-gray-700 bg-black text-gray-300 hover:border-yellow-500 hover:text-white transition-all duration-150">
+                Nutrition
+            </button>
+            <button data-tab="strategy" class="tab-button flex-grow md:flex-grow-0 text-lg font-black uppercase italic tracking-wider py-3 px-8 border-2 border-gray-700 bg-black text-gray-300 hover:border-yellow-500 hover:text-white transition-all duration-150">
+                Strategy
+            </button>
+        </nav>
+
+        <main id="content-sections">
+
+            <!-- TODAY TAB -->
+            <section id="today-content" class="tab-content">
+                <h2 class="text-4xl font-black text-center mb-8 uppercase italic text-white" id="today-header">Loading Plan...</h2>
+                
+                <!-- Taper/Phase Banner (Dynamic) -->
+                <div id="phase-banner" class="hidden mb-8 p-4 bg-yellow-500 text-black text-center font-black text-xl uppercase tracking-widest border-2 border-white">
+                    <!-- Injected via JS -->
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    
+                    <!-- Workout Card -->
+                    <div id="today-workout-card" class="hyrox-card p-8 relative overflow-hidden group h-full">
+                        <div class="absolute top-0 right-0 bg-yellow-500 text-black font-bold text-xs px-3 py-1 uppercase">Workout</div>
+                        <h3 class="text-3xl font-black text-yellow-400 mb-6 uppercase italic border-b border-gray-700 pb-2">Mission</h3>
+                        <div id="today-workout-details" class="text-gray-300 leading-relaxed">
+                            <!-- Injected via JS -->
+                        </div>
+                    </div>
+                    
+                    <!-- Nutrition Card -->
+                    <div id="today-nutrition-card" class="hyrox-card p-8 relative h-full">
+                        <div class="absolute top-0 right-0 bg-gray-700 text-white font-bold text-xs px-3 py-1 uppercase">Fueling</div>
+                        <h3 class="text-3xl font-black text-yellow-400 mb-6 uppercase italic border-b border-gray-700 pb-2">Daily Targets</h3>
+                        
+                        <!-- Lawton Summary -->
+                        <div class="mb-6">
+                            <div class="flex justify-between items-center mb-2">
+                                <h4 class="text-xl font-black text-white uppercase">Lawton</h4>
+                                <span class="text-yellow-500 font-bold text-sm">2,600 Cals</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div class="bg-black p-2 border border-gray-700 rounded">
+                                    <span class="block text-green-400 text-xs font-bold uppercase">Pro</span>
+                                    <span class="block text-lg font-bold text-white">175g</span>
+                                </div>
+                                <div class="bg-black p-2 border border-gray-700 rounded">
+                                    <span class="block text-yellow-400 text-xs font-bold uppercase">Carb</span>
+                                    <span class="block text-lg font-bold text-white">320g</span>
+                                </div>
+                                <div class="bg-black p-2 border border-gray-700 rounded">
+                                    <span class="block text-red-400 text-xs font-bold uppercase">Fat</span>
+                                    <span class="block text-lg font-bold text-white">70g</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Katy Summary -->
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <h4 class="text-xl font-black text-white uppercase">Katy</h4>
+                                <span class="text-yellow-500 font-bold text-sm">2,000 Cals</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div class="bg-black p-2 border border-gray-700 rounded">
+                                    <span class="block text-green-400 text-xs font-bold uppercase">Pro</span>
+                                    <span class="block text-lg font-bold text-white">165g</span>
+                                </div>
+                                <div class="bg-black p-2 border border-gray-700 rounded">
+                                    <span class="block text-yellow-400 text-xs font-bold uppercase">Carb</span>
+                                    <span class="block text-lg font-bold text-white">200g</span>
+                                </div>
+                                <div class="bg-black p-2 border border-gray-700 rounded">
+                                    <span class="block text-red-400 text-xs font-bold uppercase">Fat</span>
+                                    <span class="block text-lg font-bold text-white">60g</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                    </div>
+                </div>
+            </section>
+
+            <!-- CALENDAR TAB -->
+            <section id="calendar-content" class="tab-content hidden">
+                <h2 class="text-4xl font-black text-center mb-8 uppercase italic text-white">The 2-Week Cycle</h2>
+                <p class="text-center text-gray-400 mb-8 font-mono uppercase tracking-widest text-sm">Consistency Compounds.</p>
+                
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
+                    <!-- Week A Table -->
+                    <div class="hyrox-card p-6 overflow-x-auto custom-scrollbar">
+                        <h3 class="text-2xl font-black text-white mb-4 uppercase border-l-4 border-yellow-500 pl-3">Week A <span class="text-yellow-500 text-base font-bold not-italic ml-2">// Push Focus</span></h3>
+                        <table class="w-full min-w-max text-left border-collapse">
+                            <thead class="border-b border-gray-700 text-gray-500 text-xs uppercase tracking-wider">
+                                <tr>
+                                    <th class="p-3 w-16">Day</th>
+                                    <th class="p-3 w-64">Warm-up</th>
+                                    <th class="p-3">Protocol</th>
+                                </tr>
+                            </thead>
+                            <tbody id="week-a-tbody" class="divide-y divide-gray-800 text-sm">
+                                <!-- Injected via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Week B Table -->
+                    <div class="hyrox-card p-6 overflow-x-auto custom-scrollbar">
+                        <h3 class="text-2xl font-black text-white mb-4 uppercase border-l-4 border-yellow-500 pl-3">Week B <span class="text-yellow-500 text-base font-bold not-italic ml-2">// Pull Focus</span></h3>
+                        <table class="w-full min-w-max text-left border-collapse">
+                            <thead class="border-b border-gray-700 text-gray-500 text-xs uppercase tracking-wider">
+                                <tr>
+                                    <th class="p-3 w-16">Day</th>
+                                    <th class="p-3 w-64">Warm-up</th>
+                                    <th class="p-3">Protocol</th>
+                                </tr>
+                            </thead>
+                            <tbody id="week-b-tbody" class="divide-y divide-gray-800 text-sm">
+                                <!-- Injected via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- NUTRITION TAB -->
+            <section id="nutrition-content" class="tab-content hidden">
+                <h2 class="text-4xl font-black text-center mb-8 uppercase italic text-white">Nutrition Plan</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Lawton Profile -->
+                    <div class="hyrox-card p-6 md:p-8 border-t-4 border-yellow-500">
+                        <h3 class="text-3xl font-black text-white mb-4 uppercase italic">Lawton</h3>
+                        <div class="mb-6">
+                            <p class="text-sm text-gray-400 font-bold uppercase mb-2">Goal: Performance</p>
+                            <p class="text-gray-300 text-sm">High carb for engine building, moderate fat. Calculated for 165lb male athlete.</p>
+                        </div>
+                        
+                        <div class="chart-container mb-6">
+                            <canvas id="lawtonChart"></canvas>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center border-b border-gray-700 pb-2">
+                                <span class="text-gray-400 font-bold uppercase">Calories</span>
+                                <span class="text-2xl font-black text-white">2,600</span>
+                            </div>
+                            <div class="flex justify-between items-center border-b border-gray-700 pb-2">
+                                <span class="text-green-400 font-bold uppercase">Protein</span>
+                                <span class="text-xl font-bold text-white">175g</span>
+                            </div>
+                            <div class="flex justify-between items-center border-b border-gray-700 pb-2">
+                                <span class="text-yellow-400 font-bold uppercase">Carbs</span>
+                                <span class="text-xl font-bold text-white">320g</span>
+                            </div>
+                            <div class="flex justify-between items-center border-b border-gray-700 pb-2">
+                                <span class="text-red-400 font-bold uppercase">Fat</span>
+                                <span class="text-xl font-bold text-white">70g</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Katy Profile -->
+                    <div class="hyrox-card p-6 md:p-8 border-t-4 border-yellow-500">
+                        <h3 class="text-3xl font-black text-white mb-4 uppercase italic">Katy</h3>
+                        <div class="mb-6">
+                            <p class="text-sm text-gray-400 font-bold uppercase mb-2">Goal: Healthy Weight Loss</p>
+                            <p class="text-gray-300 text-sm">Caloric deficit with high protein (1g/lb) to protect muscle. Carbs timed around workouts.</p>
+                        </div>
+                        
+                        <div class="chart-container mb-6">
+                            <canvas id="katyChart"></canvas>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center border-b border-gray-700 pb-2">
+                                <span class="text-gray-400 font-bold uppercase">Calories</span>
+                                <span class="text-2xl font-black text-white">2,000</span>
+                            </div>
+                            <div class="flex justify-between items-center border-b border-gray-700 pb-2">
+                                <span class="text-green-400 font-bold uppercase">Protein</span>
+                                <span class="text-xl font-bold text-white">165g</span>
+                            </div>
+                            <div class="flex justify-between items-center border-b border-gray-700 pb-2">
+                                <span class="text-yellow-400 font-bold uppercase">Carbs</span>
+                                <span class="text-xl font-bold text-white">200g</span>
+                            </div>
+                            <div class="flex justify-between items-center border-b border-gray-700 pb-2">
+                                <span class="text-red-400 font-bold uppercase">Fat</span>
+                                <span class="text-xl font-bold text-white">60g</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- STRATEGY TAB -->
+            <section id="strategy-content" class="tab-content hidden">
+                <h2 class="text-4xl font-black text-center mb-10 uppercase italic text-white">Tactical Briefing</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="hyrox-card p-8 border-t-4 border-yellow-500">
+                        <h3 class="text-2xl font-black text-white mb-4 uppercase">The Strategy</h3>
+                        <p class="text-gray-400 leading-relaxed">Hyrox is 50% running and 50% functional stations. The hardest part is <span class="text-yellow-400 font-bold">"compromised running"</span>—running immediately after your legs have been destroyed by a sled push or lunges. This plan is built to train that specific adaptation.</p>
+                    </div>
+                    <div class="hyrox-card p-8 border-t-4 border-yellow-500">
+                        <h3 class="text-2xl font-black text-white mb-4 uppercase">Rules of Engagement</h3>
+                        <ul class="list-none space-y-4 text-gray-300">
+                            <li class="flex items-start"><span class="text-yellow-500 font-black mr-2">></span> <strong>Warm-up:</strong> Mandatory. Do not skip the prep work.</li>
+                            <li class="flex items-start"><span class="text-yellow-500 font-black mr-2">></span> <strong>Cool-down:</strong> 5 mins static stretching is non-negotiable.</li>
+                            <li class="flex items-start"><span class="text-yellow-500 font-black mr-2">></span> <strong>Intensity Cap:</strong> Hard stop at 60 mins. Train with urgency.</li>
+                        </ul>
+                    </div>
+                </div>
+                 <div class="hyrox-card p-8 mt-8">
+                    <h3 class="text-2xl font-black text-white mb-6 uppercase">Execution Notes</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm text-gray-400">
+                        <div class="bg-black p-4 border border-gray-800">
+                            <strong class="text-white block mb-2 uppercase">Gym vs Home</strong>
+                            If you lack a Sled, push a heavy plate across the floor (towel underneath) or do "Deadmill" pushes.
+                        </div>
+                        <div class="bg-black p-4 border border-gray-800">
+                            <strong class="text-white block mb-2 uppercase">The Taper</strong>
+                            Feb 6-12: Reduce weights 20%.<br>Feb 13-19: Mon/Tue @ 50% effort only. Total rest Thu/Fri.
+                        </div>
+                        <div class="bg-black p-4 border border-gray-800">
+                            <strong class="text-white block mb-2 uppercase">Hydration</strong>
+                            Drink 1 liter of water with electrolytes *during* your 1-hour workout window.
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- Workout Data ---
+            const weekA = {
+                sun: {
+                    day: "Sun", title: "HYROX CLASS",
+                    warmups: [
+                        { name: "Deep Squat Hold", time: "60 secs" },
+                        { name: "Inchworms", time: "10 reps" },
+                        { name: "Thoracic Rotations", time: "10 / side" },
+                        { name: "Toy Soldiers", time: "20 reps" }
+                    ],
+                    workout: "<ul class='list-disc pl-5 space-y-2 marker:text-yellow-500'><li><strong class='text-white'>Gym Class Session</strong></li><li>Treat this as a Race Simulation.</li><li>Test your shoes, gear, and transitions here.</li><li>Push pace to race intensity.</li></ul>"
+                },
+                mon: {
+                    day: "Mon", title: "SLED PUSH & LEGS",
+                    warmups: [
+                        { name: "Pigeon Pose", time: "45s / side" },
+                        { name: "Spiderman Lunge", time: "10 reps" },
+                        { name: "Tempo Squats", time: "15 reps" },
+                        { name: "Calf Pumps", time: "20 reps" }
+                    ],
+                    workout: "<strong class='text-yellow-400'>PART A: THE GRIND (4 Rounds)</strong><ul class='list-disc pl-5 space-y-1 mb-4 marker:text-yellow-500'><li>Run 3 mins @ Moderate Pace (Zone 3)</li><li>Sled Push 2 mins (Heavy / RPE 8)</li><li>Rest 1 min</li></ul><strong class='text-yellow-400'>PART B: STRENGTH FINISHER</strong><ul class='list-disc pl-5 space-y-1 marker:text-yellow-500'><li>3 Sets x 12 Goblet Squats (Heavy)</li><li>Rest 90s between sets</li></ul>"
+                },
+                tue: {
+                    day: "Tue", title: "AEROBIC CAPACITY",
+                    warmups: [
+                        { name: "Leg Swings", time: "15 / side" },
+                        { name: "High Knees", time: "30 secs" },
+                        { name: "Butt Kicks", time: "30 secs" },
+                        { name: "Lunge Stretch", time: "30s / side" }
+                    ],
+                    workout: "<ul class='list-disc pl-5 space-y-2 marker:text-yellow-500'><li><strong class='text-white'>Steady State Run: 45 Minutes</strong></li><li>Zone 2 (Conversational pace).</li><li><strong>Goal:</strong> Do not stop running. If heart rate spikes, slow down to a shuffle, but keep moving.</li></ul>"
+                },
+                wed: {
+                    day: "Wed", title: "PULL & SKI",
+                    warmups: [
+                        { name: "Arm Circles", time: "20 reps" },
+                        { name: "Cat-Cow Flow", time: "10 cycles" },
+                        { name: "Band Pull-Aparts", time: "20 reps" },
+                        { name: "Lat Stretch", time: "45s / side" }
+                    ],
+                    workout: "<strong class='text-yellow-400'>EMOM x 40 MINS</strong><br><span class='text-xs text-gray-500 uppercase'>(Every Minute On the Minute)</span><ul class='list-disc pl-5 space-y-1 mt-2 marker:text-yellow-500'><li><strong>Min 1:</strong> 200m Ski Erg (or 250m Row)</li><li><strong>Min 2:</strong> 15 KB Swings (American)</li><li><strong>Min 3:</strong> 10 Strict Pull-ups (or 15 Ring Rows)</li><li><strong>Min 4:</strong> Full Rest</li></ul>"
+                },
+                thu: {
+                    day: "Thu", title: "COMPROMISED RUN",
+                    warmups: [
+                        { name: "Quad Stretch", time: "30s / side" },
+                        { name: "Hip Flexor Lunge", time: "30s / side" },
+                        { name: "Ankle Circles", time: "10 / side" },
+                        { name: "Torso Rotations", time: "10 reps" }
+                    ],
+                    workout: "<strong class='text-yellow-400'>3 ROUNDS FOR TIME</strong><ul class='list-disc pl-5 space-y-2 mt-2 marker:text-yellow-500'><li>Run 1km (Hard / Zone 4)</li><li>50m Walking Lunges (Bodyweight)</li><li>25 Hand-release Pushups</li></ul><p class='mt-2 text-xs text-gray-500 uppercase tracking-wide border-l-2 border-yellow-500 pl-2'><strong>Note:</strong> Fight through the heavy legs.</p>"
+                },
+                fri: {
+                    day: "Fri", title: "ACTIVE RECOVERY",
+                    warmups: [
+                        { name: "Butterfly Stretch", time: "2 mins" },
+                        { name: "Child's Pose", time: "2 mins" },
+                        { name: "Downward Dog", time: "1 min" },
+                        { name: "90/90 Hip Stretch", time: "2 min / side" }
+                    ],
+                    workout: "<ul class='list-disc pl-5 space-y-2 marker:text-yellow-500'><li><strong class='text-white'>Rest Day / Active Recovery</strong></li><li>30 min brisk walk outside.</li><li>20 min deep stretching focusing on hips.</li><li>Hydrate well.</li></ul>"
+                },
+                sat: {
+                    day: "Sat", title: "LONG RUN",
+                    warmups: [
+                        { name: "Calf Pumps", time: "30 reps" },
+                        { name: "Deep Lunge Hold", time: "30s / side" },
+                        { name: "Hamstring Scoops", time: "20 reps" },
+                        { name: "Side Lunges", time: "10 / side" }
+                    ],
+                    workout: "<ul class='list-disc pl-5 space-y-2 marker:text-yellow-500'><li><strong class='text-white'>Endurance Session</strong></li><li>Run 60 Minutes @ Steady Pace.</li><li><strong>Focus:</strong> Mental grit. Maintain posture.</li></ul>"
+                }
+            };
+
+            const weekB = {
+                sun: {
+                    day: "Sun", title: "HYROX CLASS",
+                    warmups: [
+                        { name: "Deep Squat Hold", time: "60 secs" },
+                        { name: "Inchworms", time: "10 reps" },
+                        { name: "Thoracic Rotations", time: "10 / side" },
+                        { name: "Toy Soldiers", time: "20 reps" }
+                    ],
+                    workout: "<ul class='list-disc pl-5 space-y-2 marker:text-yellow-500'><li><strong>Gym Class Session</strong></li><li>Push hard.</li><li>Practice transitions.</li></ul>"
+                },
+                mon: {
+                    day: "Mon", title: "SLED PULL & BACK",
+                    warmups: [
+                        { name: "Hamstring Stretch", time: "45s / side" },
+                        { name: "Glute Bridges", time: "20 reps" },
+                        { name: "Scap Retractions", time: "15 reps" },
+                        { name: "High Knees", time: "30 secs" }
+                    ],
+                    workout: "<strong class='text-yellow-400'>5 ROUNDS FOR QUALITY</strong><ul class='list-disc pl-5 space-y-2 mt-2 marker:text-yellow-500'><li>Run 400m (Fast / Zone 4)</li><li>Sled Pull 2 mins (Heavy rope/drag)</li><li>Farmer's Carry 1 min (Heavy DBs/KBs)</li><li>Rest 1 min</li></ul>"
+                },
+                tue: {
+                    day: "Tue", title: "INTERVAL RUNS",
+                    warmups: [
+                        { name: "A-Skips", time: "20m" },
+                        { name: "B-Skips", time: "20m" },
+                        { name: "Lat Leg Swings", time: "15 / side" },
+                        { name: "Calf Stretch", time: "45s / side" }
+                    ],
+                    workout: "<strong class='text-yellow-400'>SPEED WORK</strong><ul class='list-disc pl-5 space-y-1 mt-2 marker:text-yellow-500'><li><strong>Warm-up:</strong> 10 min easy jog</li><li><strong>Work:</strong> 8 x 3 mins Hard Run (Zone 4/5)</li><li><strong>Rest:</strong> 90 sec walk between reps</li><li><strong>Cool-down:</strong> 5 min walk</li></ul>"
+                },
+                wed: {
+                    day: "Wed", title: "ROWING POWER",
+                    warmups: [
+                        { name: "T-Spine Rotations", time: "10 / side" },
+                        { name: "Wrist Stretches", time: "30 secs" },
+                        { name: "Lat Stretch", time: "45s / side" },
+                        { name: "Air Squats", time: "20 reps" }
+                    ],
+                    workout: "<strong class='text-yellow-400'>PART A: ENGINE (3 Rounds)</strong><ul class='list-disc pl-5 space-y-1 mb-4 marker:text-yellow-500'><li>Row 1000m (Target pace: consistent)</li><li>Rest 2:00 between rounds</li></ul><strong class='text-yellow-400'>PART B: FINISHER</strong><ul class='list-disc pl-5 space-y-1 marker:text-yellow-500'><li>4 sets x 12 Dumbbell Thrusters</li><li>Focus on depth.</li></ul>"
+                },
+                thu: {
+                    day: "Thu", title: "COMPROMISED RUN",
+                    warmups: [
+                        { name: "Box Step-ups", time: "20 reps" },
+                        { name: "Cossack Squats", time: "10 / side" },
+                        { name: "Calf Raises", time: "20 reps" },
+                        { name: "Arm Swings", time: "30 secs" }
+                    ],
+                    workout: "<strong class='text-yellow-400'>3 ROUNDS FOR TIME</strong><ul class='list-disc pl-5 space-y-2 mt-2 marker:text-yellow-500'><li>Run 1km (Hard)</li><li>20 Burpee Broad Jumps</li><li>20 Box Step Ups (1 DB/KB)</li></ul><p class='mt-2 text-xs text-gray-500 uppercase tracking-wide border-l-2 border-yellow-500 pl-2'><strong>Goal:</strong> Manage HR during burpees.</p>"
+                },
+                fri: {
+                    day: "Fri", title: "ACTIVE RECOVERY",
+                    warmups: [
+                        { name: "Butterfly Stretch", time: "2 mins" },
+                        { name: "Child's Pose", time: "2 mins" },
+                        { name: "Downward Dog", time: "1 min" },
+                        { name: "90/90 Hip Stretch", time: "2 min / side" }
+                    ],
+                    workout: "<ul class='list-disc pl-5 space-y-2 marker:text-yellow-500'><li><strong>Rest Day</strong></li><li>30 min brisk walk.</li><li>20 min mobility flow.</li></ul>"
+                },
+                sat: {
+                    day: "Sat", title: "LONG RUN",
+                    warmups: [
+                        { name: "Calf Pumps", time: "30 reps" },
+                        { name: "Deep Lunge Hold", time: "30s / side" },
+                        { name: "Hamstring Scoops", time: "20 reps" },
+                        { name: "Side Lunges", time: "10 / side" }
+                    ],
+                    workout: "<ul class='list-disc pl-5 space-y-2 marker:text-yellow-500'><li><strong>Endurance Session</strong></li><li>Run 60 Minutes @ Steady Pace.</li><li><strong>Goal:</strong> Cover +0.5km vs Week A.</li></ul>"
+                }
+            };
+
+            // --- Nutrition Data ---
+            const lawtonData = {
+                macros: { p: 175, c: 320, f: 70 }
+            };
+            const katyData = {
+                macros: { p: 165, c: 200, f: 60 }
+            };
+
+            // --- Helpers ---
+            function buildWarmupList(warmups) {
+                return warmups.map(w => `
+                    <div class="flex justify-between items-center p-3 bg-black rounded mb-2 border border-gray-800">
+                        <span class="font-bold text-gray-200 text-sm uppercase">${w.name}</span>
+                        <span class="text-xs font-bold text-black bg-yellow-500 px-2 py-1 uppercase">${w.time}</span>
+                    </div>
+                `).join('');
+            }
+
+            function renderCalendarRows(weekData, tbodyId) {
+                const tbody = document.getElementById(tbodyId);
+                const days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']; 
+                let html = '';
+                
+                days.forEach(dayKey => {
+                    const dayData = weekData[dayKey];
+                    html += `
+                        <tr class="hover:bg-gray-900/50 transition-colors">
+                            <td class="p-3 font-black align-top border-b border-gray-800 w-16 text-yellow-500 uppercase">${dayData.day}</td>
+                            <td class="p-3 align-top border-b border-gray-800 w-1/3">
+                                <div class="flex flex-col">
+                                    ${buildWarmupList(dayData.warmups)}
+                                </div>
+                            </td>
+                            <td class="p-3 align-top border-b border-gray-800">
+                                <div class="font-black text-white mb-2 text-lg uppercase tracking-wide">${dayData.title}</div>
+                                <div class="text-gray-400 leading-relaxed text-sm bg-black p-3 border border-gray-800">${dayData.workout}</div>
+                            </td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            }
+
+            // --- Chart Logic ---
+            function renderCharts() {
+                // Lawton's Chart
+                new Chart(document.getElementById('lawtonChart').getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Protein', 'Carbs', 'Fats'],
+                        datasets: [{
+                            data: [lawtonData.macros.p, lawtonData.macros.c, lawtonData.macros.f],
+                            backgroundColor: ['#4ade80', '#facc15', '#f87171'],
+                            borderColor: '#18181b',
+                            borderWidth: 4,
+                            hoverOffset: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { 
+                                position: 'bottom',
+                                labels: { color: '#9ca3af', font: { weight: 'bold', family: 'sans-serif' } } 
+                            }
+                        }
+                    }
+                });
+
+                // Katy's Chart
+                new Chart(document.getElementById('katyChart').getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Protein', 'Carbs', 'Fats'],
+                        datasets: [{
+                            data: [katyData.macros.p, katyData.macros.c, katyData.macros.f],
+                            backgroundColor: ['#4ade80', '#facc15', '#f87171'],
+                            borderColor: '#18181b',
+                            borderWidth: 4,
+                            hoverOffset: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { 
+                                position: 'bottom',
+                                labels: { color: '#9ca3af', font: { weight: 'bold', family: 'sans-serif' } } 
+                            }
+                        }
+                    }
+                });
+            }
+
+            function setupTabNavigation() {
+                const tabButtons = document.querySelectorAll('.tab-button');
+                const tabContents = document.querySelectorAll('.tab-content');
+                let chartsRendered = false;
+
+                tabButtons.forEach(button => {
+                    button.addEventListener('click', () => {
+                        const targetTab = button.dataset.tab;
+
+                        tabButtons.forEach(btn => {
+                            btn.classList.remove('bg-yellow-500', 'text-black', 'border-yellow-500');
+                            btn.classList.add('bg-black', 'text-gray-300', 'border-gray-700');
+                        });
+                        
+                        button.classList.remove('bg-black', 'text-gray-300', 'border-gray-700');
+                        button.classList.add('bg-yellow-500', 'text-black', 'border-yellow-500');
+
+                        tabContents.forEach(content => {
+                            content.classList.toggle('hidden', content.id !== `${targetTab}-content`);
+                        });
+                        
+                        // Render charts ONLY when tab is clicked and NOT already rendered
+                        if (targetTab === 'nutrition' && !chartsRendered) {
+                            renderCharts();
+                            chartsRendered = true;
+                        }
+                    });
+                });
+            }
+
+            function getWeekAndVDay() {
+                // --- CRITICAL UPDATE: START DATE Nov 24, 2025 ---
+                const startDate = new Date('2025-11-24'); 
+                
+                // Use standard system date.
+                // NOTE: If using this in 2024, it will calculate relative to 2025 (likely negative).
+                // Uncomment line below to simulate today being Nov 24, 2025 or any specific date:
+                // const today = new Date('2025-11-24'); 
+                const today = new Date();
+
+                const msPerDay = 1000 * 60 * 60 * 24;
+                const diffTime = today.getTime() - startDate.getTime();
+                const diffDays = Math.floor(diffTime / msPerDay);
+                
+                // Default Logic
+                const weekNumber = Math.floor(diffDays / 7);
+                const dayOfWeek = today.getDay(); 
+                const weekType = (Math.abs(weekNumber) % 2 === 0) ? 'A' : 'B'; // Abs to handle pre-date testing
+                
+                const dayKey = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][dayOfWeek];
+                const dayName = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'][dayOfWeek];
+                
+                return { weekType, dayKey, dayName, todayObj: today };
+            }
+
+            function renderToday() {
+                const { weekType, dayKey, dayName, todayObj } = getWeekAndVDay();
+                
+                // --- SPECIAL DATES (2026) ---
+                const year = todayObj.getFullYear();
+                const month = todayObj.getMonth(); // 0-indexed (Jan is 0, Feb is 1)
+                const date = todayObj.getDate();
+
+                let workout = (weekType === 'A') ? weekA[dayKey] : weekB[dayKey];
+                let specialPhase = "";
+                let overrideWorkout = null;
+
+                // TAPER WEEK: Feb 6 - Feb 12, 2026
+                if (year === 2026 && month === 1 && date >= 6 && date <= 12) {
+                    specialPhase = "TAPER PHASE: REDUCE WEIGHTS BY 20%";
+                    workout = weekA[dayKey]; // Force Week A structure during taper
+                }
+
+                // RACE WEEK: Feb 13 - Feb 19, 2026
+                if (year === 2026 && month === 1 && date >= 13 && date <= 19) {
+                    if (['mon', 'tue'].includes(dayKey)) {
+                        specialPhase = "RACE WEEK: 50% INTENSITY CAP";
+                    } else {
+                        specialPhase = "RACE WEEK: ACTIVE RECOVERY / REST";
+                        overrideWorkout = {
+                            title: "PRE-RACE RECOVERY",
+                            workout: "<ul class='list-disc pl-5 space-y-2 marker:text-yellow-500'><li>20 min Light Mobility Flow</li><li>Hydrate + Electrolytes</li><li>Visualise the Course</li><li><strong>Sleep 8+ Hours</strong></li></ul>",
+                            warmups: [
+                                {name: "Deep Breathing", time: "5 mins"},
+                                {name: "Light Stretch", time: "10 mins"}
+                            ]
+                        };
+                    }
+                }
+
+                // RACE DAY: Feb 21, 2026
+                if (year === 2026 && month === 1 && date === 21) {
+                     specialPhase = "RACE DAY";
+                     overrideWorkout = {
+                        title: "HYROX RACE DAY",
+                        workout: "<strong class='text-4xl text-white'>GO TIME.</strong><br><br>Trust your training. Stick to your pace. Empty the tank.",
+                        warmups: [
+                            {name: "Dynamic Warmup", time: "15 mins"},
+                            {name: "Mental Prep", time: "5 mins"}
+                        ]
+                     };
+                }
+
+                if (overrideWorkout) workout = overrideWorkout;
+
+                // Render Header
+                document.getElementById('today-header').innerText = `${dayName} // ${specialPhase ? 'SPECIAL EVENT' : 'WEEK ' + weekType}`;
+                
+                // Render Banner
+                const banner = document.getElementById('phase-banner');
+                if (specialPhase) {
+                    banner.innerText = specialPhase;
+                    banner.classList.remove('hidden');
+                } else {
+                    banner.classList.add('hidden');
+                }
+
+                // Render Workout Card
+                document.getElementById('today-workout-details').innerHTML = `
+                    <h4 class="text-4xl font-black text-white mb-6 uppercase italic tracking-tighter">${workout.title}</h4>
+                    <div class="mb-8">
+                        <h5 class="font-bold text-yellow-500 mb-3 text-xs uppercase tracking-widest border-b border-gray-800 pb-1">Prep Work</h5>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            ${workout.warmups.map(w => `
+                                <div class="flex justify-between items-center p-3 bg-black rounded border-l-4 border-gray-700">
+                                    <span class="font-bold text-gray-200 text-sm uppercase">${w.name}</span>
+                                    <span class="text-xs font-bold text-black bg-gray-200 px-2 py-1 uppercase">${w.time}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div class="bg-black p-6 border border-gray-800 relative">
+                        <div class="absolute top-0 left-0 w-1 h-full bg-yellow-500"></div>
+                        <h5 class="font-bold text-yellow-500 mb-4 text-xs uppercase tracking-widest">The Protocol</h5>
+                        <div class="space-y-4 text-gray-300">${workout.workout}</div>
+                    </div>
+                `;
+            }
+
+            // Init
+            setupTabNavigation();
+            renderToday();
+            renderCalendarRows(weekA, 'week-a-tbody');
+            renderCalendarRows(weekB, 'week-b-tbody');
+            renderCharts(); // Initial Render for Nutrition Tab (even if hidden, so canvas populates)
+        });
+    </script>
+</body>
+</html>
